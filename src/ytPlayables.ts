@@ -70,6 +70,7 @@ class YouTubePlayablesBridge {
   private warningReportCount = 0;
   private lastWarningReportMs = 0;
   private activeLanguage = 'en';
+  private hostAudioEventSeen = false;
 
   public isSdkPresent(): boolean {
     return typeof ytgame !== 'undefined';
@@ -77,6 +78,12 @@ class YouTubePlayablesBridge {
 
   public isInPlayablesEnv(): boolean {
     return typeof ytgame !== 'undefined' && Boolean(ytgame.IN_PLAYABLES_ENV);
+  }
+
+  private isStandaloneHostedPreview(): boolean {
+    if (typeof window === 'undefined' || !window.location) return false;
+    const host = window.location.hostname.toLowerCase();
+    return host.endsWith('.github.io');
   }
 
   public getSdkVersion(): string {
@@ -151,6 +158,12 @@ class YouTubePlayablesBridge {
     if (!this.isInPlayablesEnv()) {
       return true;
     }
+    // When GitHub Pages is embedded inside an unrelated iframe/webview,
+    // ytgame.IN_PLAYABLES_ENV is true (window !== window.parent) while the SDK's
+    // internal audio flag defaults to false with no YouTube host to toggle it.
+    if (this.isStandaloneHostedPreview() && !this.hostAudioEventSeen) {
+      return true;
+    }
     try {
       if (typeof ytgame !== 'undefined' && typeof ytgame.system?.isAudioEnabled === 'function') {
         return Boolean(ytgame.system.isAudioEnabled());
@@ -165,6 +178,7 @@ class YouTubePlayablesBridge {
     try {
       if (typeof ytgame !== 'undefined' && typeof ytgame.system?.onAudioEnabledChange === 'function') {
         return ytgame.system.onAudioEnabledChange((enabled) => {
+          this.hostAudioEventSeen = true;
           callback(Boolean(enabled));
         });
       }
