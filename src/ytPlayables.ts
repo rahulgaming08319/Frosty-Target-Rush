@@ -148,6 +148,9 @@ class YouTubePlayablesBridge {
   }
 
   public isAudioEnabled(): boolean {
+    if (!this.isInPlayablesEnv()) {
+      return true;
+    }
     try {
       if (typeof ytgame !== 'undefined' && typeof ytgame.system?.isAudioEnabled === 'function') {
         return Boolean(ytgame.system.isAudioEnabled());
