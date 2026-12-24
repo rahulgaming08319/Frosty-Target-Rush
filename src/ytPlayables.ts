@@ -70,7 +70,6 @@ class YouTubePlayablesBridge {
   private warningReportCount = 0;
   private lastWarningReportMs = 0;
   private activeLanguage = 'en';
-  private hostAudioEventSeen = false;
 
   public isSdkPresent(): boolean {
     return typeof ytgame !== 'undefined';
@@ -80,10 +79,26 @@ class YouTubePlayablesBridge {
     return typeof ytgame !== 'undefined' && Boolean(ytgame.IN_PLAYABLES_ENV);
   }
 
-  private isStandaloneHostedPreview(): boolean {
+  /**
+   * Detects when the standalone GitHub Pages build is embedded inside a non-YouTube
+   * iframe/webview, where ytgame.IN_PLAYABLES_ENV is true (window !== window.parent)
+   * and the SDK immediately dispatches AUDIO_EVENT=false with no YouTube host attached.
+   */
+  private isEmbeddedNonYouTubePreview(): boolean {
     if (typeof window === 'undefined' || !window.location) return false;
     const host = window.location.hostname.toLowerCase();
-    return host.endsWith('.github.io');
+    if (!host.endsWith('.github.io')) return false;
+    const ref = (typeof document !== 'undefined' ? document.referrer : '').toLowerCase();
+    const hash = (window.location.hash || '').toLowerCase();
+    const fromYouTube =
+      ref.includes('youtube.com') ||
+      ref.includes('google.com') ||
+      ref.includes('googleusercontent.com') ||
+      ref.includes('usercontent.goog') ||
+      hash.includes('youtube.com') ||
+      hash.includes('google.com') ||
+      hash.includes('usercontent.goog');
+    return !fromYouTube;
   }
 
   public getSdkVersion(): string {
@@ -155,13 +170,7 @@ class YouTubePlayablesBridge {
   }
 
   public isAudioEnabled(): boolean {
-    if (!this.isInPlayablesEnv()) {
-      return true;
-    }
-    // When GitHub Pages is embedded inside an unrelated iframe/webview,
-    // ytgame.IN_PLAYABLES_ENV is true (window !== window.parent) while the SDK's
-    // internal audio flag defaults to false with no YouTube host to toggle it.
-    if (this.isStandaloneHostedPreview() && !this.hostAudioEventSeen) {
+    if (!this.isInPlayablesEnv() || this.isEmbeddedNonYouTubePreview()) {
       return true;
     }
     try {
@@ -175,10 +184,12 @@ class YouTubePlayablesBridge {
   }
 
   public onAudioEnabledChange(callback: (isAudioEnabled: boolean) => void): () => void {
+    if (this.isEmbeddedNonYouTubePreview()) {
+      return () => {};
+    }
     try {
       if (typeof ytgame !== 'undefined' && typeof ytgame.system?.onAudioEnabledChange === 'function') {
         return ytgame.system.onAudioEnabledChange((enabled) => {
-          this.hostAudioEventSeen = true;
           callback(Boolean(enabled));
         });
       }
