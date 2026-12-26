@@ -1025,10 +1025,12 @@ export class FrostyTargetRush3D {
     this.spawnDemoTargetsForTitle();
     this.startLoop();
 
-    // Hydrate saved progress and YouTube language asynchronously
+    // Hydrate YouTube language and saved progress in parallel
     try {
-      await ytPlayables.getLanguage();
-      const save = await platform.hydrate();
+      const [, save] = await Promise.all([
+        ytPlayables.getLanguage(),
+        platform.hydrate(),
+      ]);
       this.audio.setMuted(save.muted);
       this.ui.setMutedLabel(this.audio.isMuted());
       this.companionEnabled = save.companionEnabled !== false;

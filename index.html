@@ -876,6 +876,8 @@
 
     .title-panel {
       width: min(520px, 94vw);
+      max-height: calc(100dvh - 24px);
+      overflow-y: auto;
       padding: 26px 28px 24px;
       border-radius: 20px;
       text-align: center;
@@ -2039,6 +2041,51 @@
     }
 
     /* Compact phone & portrait adjustments */
+    @media (max-width: 420px) {
+      .overlay-backdrop {
+        padding: 10px;
+      }
+      .title-panel {
+        width: min(360px, 96vw);
+        padding: 14px 12px;
+        border-radius: 16px;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: rgba(7, 22, 42, 0.86);
+      }
+      .ar-kicker {
+        font-size: 9px;
+        padding: 3px 9px;
+        margin-bottom: 6px;
+      }
+      .game-title {
+        font-size: 24px;
+        margin-bottom: 6px;
+      }
+      .game-subtitle {
+        font-size: 11px;
+        line-height: 1.35;
+        margin-bottom: 8px;
+      }
+      .title-stats-strip {
+        gap: 5px;
+        margin-bottom: 10px;
+      }
+      .stat-chip {
+        padding: 4px 7px;
+        font-size: 10px;
+      }
+      .btn-row {
+        gap: 6px;
+      }
+      .btn-primary, .btn-daily, .btn-endless, .btn-armory, .btn-photo, .btn-secondary {
+        min-height: 40px;
+        padding: 8px 12px;
+        font-size: 12px;
+        border-radius: 10px;
+        flex: 1 1 calc(50% - 6px);
+      }
+    }
     @media (max-width: 660px) {
       .daily-body {
         grid-template-columns: 1fr;
@@ -2559,6 +2606,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/bundle.js?v=1094be8"></script>
+  <script type="module" src="dist/bundle.js?v=2"></script>
 </body>
 </html>

@@ -150,6 +150,7 @@ export class PlatformAdapter {
     unlockedAchievements: [],
   };
   private lastSentBestScore = -1;
+  private hasHydrated = false;
   private hasDirtySave = false;
   private saveInFlight = false;
   private saveQueued = false;
@@ -306,6 +307,10 @@ export class PlatformAdapter {
     }
 
     this.save = hydrated;
+    this.hasHydrated = true;
+    if (this.saveQueued || this.hasDirtySave) {
+      this.writeSaveToBackend(false);
+    }
     if (this.save.bestScore > 0) {
       this.syncBestScoreToYouTube(this.save.bestScore);
     }
@@ -332,6 +337,11 @@ export class PlatformAdapter {
 
   private writeSaveToBackend(force = false): void {
     if (ytPlayables.isInPlayablesEnv()) {
+      // YouTube Playables certification requires loadData() to complete before saveData()
+      if (!this.hasHydrated) {
+        this.saveQueued = true;
+        return;
+      }
       if (this.saveInFlight && !force) {
         this.saveQueued = true;
         return;
